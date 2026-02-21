@@ -124,11 +124,7 @@ def load_assets():
     data = ensure_state_column(data)
     return model, encoders, data
 
-
-try:
-    model, encoders, schemes_data = load_assets()
-except Exception:
-    model, encoders, schemes_data = None, None, pd.DataFrame()
+model, encoders, schemes_data = None, None, pd.DataFrame()
 
 
 def ensure_model_assets():
@@ -179,6 +175,12 @@ def ensure_state_column(data):
 
 def get_state_options():
     return [OVERALL_STATE] + INDIAN_STATES_UT
+
+
+try:
+    model, encoders, schemes_data = load_assets()
+except Exception:
+    model, encoders, schemes_data = None, None, pd.DataFrame()
 
 
 def current_user():

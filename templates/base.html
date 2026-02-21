@@ -13,8 +13,8 @@
     <header class="topbar">
         <div class="brand" data-i18n="brand_name">GovScheme Recommender</div>
         <div class="topbar-right">
-            {% if request.endpoint not in ['home', 'dashboard'] %}
-            <button class="btn ghost" type="button" data-i18n="back" onclick="if (window.history.length > 1) { window.history.back(); } else { window.location.href='{{ url_for('home') }}'; }">Back</button>
+            {% if request.endpoint and request.endpoint not in ['home', 'dashboard'] %}
+            <button class="btn ghost" type="button" data-i18n="back" onclick='if (window.history.length > 1) { window.history.back(); } else { window.location.href="{{ url_for("home") }}"; }'>Back</button>
             {% endif %}
             <select id="languageSelector" class="lang-select" aria-label="Language selector">
                 <option value="en">English</option>
