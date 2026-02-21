@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card details-card" id="schemeDetailsCard" data-scheme-slug="{{ scheme.slug }}">
+    <h2 id="schemeNameTitle">{{ scheme.scheme_name }}</h2>
+
+    <div>
+        <p><strong data-i18n="benefits">Benefits</strong></p>
+        <ul id="benefitsList">
+            {% for item in scheme.benefits_points %}
+                <li>{{ item }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <div>
+        <p><strong data-i18n="process">Process</strong></p>
+        <ul id="processList">
+            {% for item in scheme.application_points %}
+                <li>{{ item }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <div>
+        <p><strong data-i18n="documents">Documents</strong></p>
+        <ul id="documentsList">
+            {% for item in scheme.documents_points %}
+                <li>{{ item }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <a class="btn" href="{{ scheme.official_link }}" target="_blank" rel="noopener" data-i18n="official_website">Visit Official Website</a>
+</section>
+{% endblock %}

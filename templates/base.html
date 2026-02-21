@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="site_title">Government Scheme Recommender</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand" data-i18n="brand_name">GovScheme Recommender</div>
+        <div class="topbar-right">
+            {% if request.endpoint not in ['home', 'dashboard'] %}
+            <button class="btn ghost" type="button" data-i18n="back" onclick="if (window.history.length > 1) { window.history.back(); } else { window.location.href='{{ url_for('home') }}'; }">Back</button>
+            {% endif %}
+            <select id="languageSelector" class="lang-select" aria-label="Language selector">
+                <option value="en">English</option>
+                <option value="hi">हिंदी</option>
+                <option value="te">తెలుగు</option>
+            </select>
+            {% if logged_in_user %}
+                <span class="user-chip">{{ logged_in_user.name }}</span>
+                <a class="btn ghost" href="{{ url_for('logout') }}" data-i18n="logout">Logout</a>
+            {% else %}
+                <a class="btn ghost" href="{{ url_for('login') }}" data-i18n="login">Login</a>
+                <a class="btn" href="{{ url_for('signup') }}" data-i18n="signup">Sign up</a>
+            {% endif %}
+        </div>
+    </header>
+
+    <main class="page">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-wrap">
+                    {% for category, message in messages %}
+                        <div class="flash {{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <script src="{{ url_for('static', filename='language.js') }}"></script>
+</body>
+</html>

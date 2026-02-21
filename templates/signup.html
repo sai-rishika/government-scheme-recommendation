@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card form-card">
+    <h2 data-i18n="signup">Sign up</h2>
+    <form method="POST" class="form-grid">
+        <input type="text" name="name" data-i18n-placeholder="name" placeholder="Name" required>
+        <input type="email" name="email" data-i18n-placeholder="email" placeholder="Email" required>
+        <input type="password" name="password" data-i18n-placeholder="set_password" placeholder="Set password" required>
+        <button class="btn" type="submit" data-i18n="signup">Sign up</button>
+    </form>
+</section>
+{% endblock %}

@@ -1,0 +1,6 @@
+profile_id,state,district,age,income,gender,caste,region,occupation,disability,student_status,farmer_flag,widow_flag,senior_citizen,eligible_schemes
+P0001,Kerala,Ernakulam,22,120000,Female,OBC,Urban,Student,No,Yes,No,No,No,"Post Matric Scholarship;State Merit Scholarship"
+P0002,Telangana,Hyderabad,48,180000,Male,SC,Urban,Employee,Yes,No,No,No,No,"Disability Pension;Aasara Pension"
+P0003,Punjab,Ludhiana,62,90000,Female,General,Rural,Unemployed,No,No,No,Yes,Yes,"Old Age Pension;Widow Pension"
+P0004,Maharashtra,Nashik,35,250000,Male,OBC,Rural,Farmer,No,No,Yes,No,No,"PM-KISAN;Crop Insurance Scheme"
+P0005,Overall,Overall,29,300000,Female,ST,Rural,Unemployed,No,No,No,No,No,"Skill Development Mission;Livelihood Support Scheme"

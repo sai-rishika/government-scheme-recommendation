@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero card">
+    <h1 data-i18n="home_heading">Find Government Schemes That Match You</h1>
+    <p data-i18n="home_subheading">Login or create an account to get personalized recommendations using machine learning.</p>
+    <div class="actions">
+        <a class="btn" href="{{ url_for('login') }}" data-i18n="login">Login</a>
+        <a class="btn secondary" href="{{ url_for('signup') }}" data-i18n="signup">Sign up</a>
+    </div>
+</section>
+{% endblock %}

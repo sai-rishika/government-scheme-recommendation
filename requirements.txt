@@ -1,0 +1,7 @@
+flask
+pymongo
+scikit-learn
+pandas
+numpy
+joblib
+googletrans==4.0.0-rc1

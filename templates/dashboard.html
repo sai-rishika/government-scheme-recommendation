@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card form-card">
+    <h2 data-i18n="dashboard_title">Enter Your Details</h2>
+    <form method="POST" class="form-grid two-col">
+        <label>
+            <span data-i18n="age">Age</span>
+            <input type="number" name="age" min="1" max="120" required>
+        </label>
+
+        <label>
+            <span data-i18n="income">Annual Income</span>
+            <input type="number" name="income" min="0" required>
+        </label>
+
+        <label>
+            <span data-i18n="gender">Gender</span>
+            <select name="gender" required>
+                <option value="Male" data-i18n="male">Male</option>
+                <option value="Female" data-i18n="female">Female</option>
+            </select>
+        </label>
+
+        <label>
+            <span data-i18n="caste">Caste</span>
+            <select name="caste" required>
+                <option value="General" data-i18n="general">General</option>
+                <option value="OBC" data-i18n="obc">OBC</option>
+                <option value="SC" data-i18n="sc">SC</option>
+                <option value="ST" data-i18n="st">ST</option>
+            </select>
+        </label>
+
+        <label>
+            <span data-i18n="region">Region</span>
+            <select name="region" required>
+                <option value="Urban" data-i18n="urban">Urban</option>
+                <option value="Rural" data-i18n="rural">Rural</option>
+            </select>
+        </label>
+
+        <label>
+            <span data-i18n="occupation">Occupation</span>
+            <select name="occupation" required>
+                <option value="Student" data-i18n="student">Student</option>
+                <option value="Farmer" data-i18n="farmer">Farmer</option>
+                <option value="Employee" data-i18n="employee">Employee</option>
+                <option value="Unemployed" data-i18n="unemployed">Unemployed</option>
+            </select>
+        </label>
+
+        <label>
+            <span data-i18n="state">State</span>
+            <select name="state" required>
+                {% for state_name in (states or ['Overall']) %}
+                    {% if state_name == 'Overall' %}
+                        <option value="Overall" data-i18n="overall">Overall</option>
+                    {% else %}
+                        <option value="{{ state_name }}">{{ state_name }}</option>
+                    {% endif %}
+                {% endfor %}
+            </select>
+        </label>
+
+        <button class="btn full" type="submit" data-i18n="get_schemes">Get Schemes</button>
+    </form>
+</section>
+<div id="logoutConfirmModal" class="logout-modal" hidden>
+    <div class="logout-modal-card">
+        <p>Do you want to logout?</p>
+        <div class="logout-modal-actions">
+            <button id="logoutYesBtn" class="btn" type="button">Yes</button>
+            <button id="logoutNoBtn" class="btn ghost" type="button">No</button>
+        </div>
+    </div>
+</div>
+<style>
+    .logout-modal[hidden] {
+        display: none;
+    }
+
+    .logout-modal {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: rgba(15, 23, 42, 0.45);
+        z-index: 1000;
+    }
+
+    .logout-modal-card {
+        width: min(420px, 92vw);
+        background: #fff;
+        border: 1px solid #dbe4f0;
+        border-radius: 14px;
+        padding: 18px;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.2);
+    }
+
+    .logout-modal-card p {
+        margin: 0 0 12px;
+        font-weight: 600;
+    }
+
+    .logout-modal-actions {
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+    }
+</style>
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const logoutUrl = "{{ url_for('logout') }}";
+        const modal = document.getElementById("logoutConfirmModal");
+        const yesBtn = document.getElementById("logoutYesBtn");
+        const noBtn = document.getElementById("logoutNoBtn");
+
+        history.pushState({ dashboardGuard: true }, "", window.location.href);
+
+        window.addEventListener("popstate", () => {
+            history.pushState({ dashboardGuard: true }, "", window.location.href);
+            modal.hidden = false;
+        });
+
+        yesBtn.addEventListener("click", () => {
+            window.location.href = logoutUrl;
+        });
+
+        noBtn.addEventListener("click", () => {
+            modal.hidden = true;
+        });
+    });
+</script>
+{% endblock %}
