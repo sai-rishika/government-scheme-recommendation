@@ -33,6 +33,28 @@ if mongo_uri:
         db = None
 translator = None
 translation_cache = {}
+URL_PATTERN = re.compile(r"https?://[^\s\"'<>]+", flags=re.IGNORECASE)
+OFFICIAL_LINK_MAP = {}
+DEFAULT_OFFICIAL_PORTAL = "https://dst.gov.in"
+OFFICIAL_LINK_SOURCES = [
+    BASE_DIR / "models" / "scheme_official_links.csv",
+    Path("/Users/sairishika/Downloads/All_Schemes_Official_Specific_Links_Extracted.csv"),
+    Path("/Users/sairishika/Downloads/Central_Government_Schemes_Official_Portals.csv"),
+    Path("/Users/sairishika/Downloads/Central_Scheme_Specific_Official_Links.csv"),
+    Path("/Users/sairishika/Downloads/All_3000_Schemes_Specific_Official_Links.csv"),
+]
+SCHEME_PORTAL_OVERRIDES = [
+    (["pm", "kisan"], "https://pmkisan.gov.in/"),
+    (["pradhan", "mantri", "kisan"], "https://pmkisan.gov.in/"),
+    (["pmay", "urban"], "https://pmay-urban.gov.in/"),
+    (["pradhan", "mantri", "awas", "urban"], "https://pmay-urban.gov.in/"),
+    (["pmay", "gramin"], "https://pmayg.nic.in/"),
+    (["pradhan", "mantri", "awas", "gramin"], "https://pmayg.nic.in/"),
+    (["eshram"], "https://eshram.gov.in/"),
+    (["e-shram"], "https://eshram.gov.in/"),
+    (["dbt"], "https://dbtbharat.gov.in/central-scheme/list"),
+    (["direct", "benefit", "transfer"], "https://dbtbharat.gov.in/central-scheme/list"),
+]
 
 SCHEME_CONTENT_OVERRIDES = {
     "ag": {
@@ -395,6 +417,123 @@ def split_to_points(text):
     return points[:14]
 
 
+def normalize_url(url):
+    value = str(url or "").strip()
+    if not value:
+        return ""
+    return value.rstrip(".,);]}>")
+
+
+def is_myscheme_url(url):
+    return "myscheme.gov.in" in str(url or "").lower()
+
+
+def normalize_scheme_key(name):
+    value = normalize_text(name).lower()
+    value = re.sub(r"[^a-z0-9]+", " ", value).strip()
+    return re.sub(r"\s+", " ", value)
+
+
+def extract_urls(value):
+    text = str(value or "")
+    return [normalize_url(item) for item in URL_PATTERN.findall(text)]
+
+
+def score_direct_url(url):
+    link = str(url or "").lower()
+    if not link:
+        return -1
+    score = 0
+    if "gov.in" in link:
+        score += 5
+    if ".nic.in" in link:
+        score += 3
+    if "https://" in link:
+        score += 1
+    return score
+
+
+def is_http_url(url):
+    value = str(url or "").strip().lower()
+    return value.startswith("http://") or value.startswith("https://")
+
+
+def choose_better_url(existing, candidate):
+    if not existing:
+        return candidate
+    ex_score = score_direct_url(existing) + (0 if is_myscheme_url(existing) else 10)
+    cand_score = score_direct_url(candidate) + (0 if is_myscheme_url(candidate) else 10)
+    return candidate if cand_score > ex_score else existing
+
+
+def load_official_link_map():
+    links = {}
+    candidate_name_cols = {"scheme_name", "Scheme Name", "scheme", "name"}
+    candidate_link_cols = {
+        "Official_Specific_Link",
+        "Official Portal Link",
+        "Official Scheme Link",
+        "official_link",
+        "link",
+        "url",
+    }
+
+    for source_path in OFFICIAL_LINK_SOURCES:
+        if not source_path.exists():
+            continue
+        try:
+            df = pd.read_csv(source_path, encoding="utf-8", on_bad_lines="skip")
+        except Exception:
+            continue
+        if df.empty:
+            continue
+
+        name_col = next((col for col in df.columns if col in candidate_name_cols), None)
+        link_col = next((col for col in df.columns if col in candidate_link_cols), None)
+        if not name_col or not link_col:
+            continue
+
+        for _, row in df[[name_col, link_col]].dropna().iterrows():
+            name = normalize_scheme_key(row.get(name_col, ""))
+            url = normalize_url(row.get(link_col, ""))
+            if not name or not is_http_url(url) or is_myscheme_url(url):
+                continue
+            links[name] = choose_better_url(links.get(name, ""), url)
+
+    return links
+
+
+def resolve_official_link(row):
+    global OFFICIAL_LINK_MAP
+    if not OFFICIAL_LINK_MAP:
+        OFFICIAL_LINK_MAP = load_official_link_map()
+
+    scheme_name = normalize_text(row.get("scheme_name", "")).lower()
+    scheme_key = normalize_scheme_key(scheme_name)
+    csv_link = OFFICIAL_LINK_MAP.get(scheme_key, "")
+    if csv_link and not is_myscheme_url(csv_link):
+        return csv_link
+
+    for keywords, portal_url in SCHEME_PORTAL_OVERRIDES:
+        if all(keyword in scheme_name for keyword in keywords):
+            return portal_url
+
+    source_fields = ["official_link", "details", "eligibility", "application", "benefits", "documents"]
+    candidates = []
+    for field in source_fields:
+        candidates.extend(extract_urls(row.get(field, "")))
+
+    direct_urls = [url for url in candidates if url and not is_myscheme_url(url)]
+    if direct_urls:
+        direct_urls = sorted(set(direct_urls), key=score_direct_url, reverse=True)
+        return direct_urls[0]
+
+    fallback = normalize_url(row.get("official_link", ""))
+    if fallback and not is_myscheme_url(fallback):
+        return fallback
+    return DEFAULT_OFFICIAL_PORTAL
+
+
 def translate_points(points, lang):
     if lang == "en" or not points:
         return points
@@ -656,6 +795,7 @@ def scheme_details(slug):
     try:
         ensure_model_assets()
         row = schemes_data[schemes_data["slug"] == slug].iloc[0].to_dict()
+        row["official_link"] = resolve_official_link(row)
         row["benefits_points"] = split_to_points(row.get("benefits", ""))
         row["application_points"] = split_to_points(row.get("application", ""))
         row["documents_points"] = split_to_points(row.get("documents", ""))

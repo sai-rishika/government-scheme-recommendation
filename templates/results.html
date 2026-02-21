@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 {% block content %}
 <section class="card">
+    <div style="margin-bottom: 10px;">
+        <button class="btn ghost" type="button" onclick="if (window.history.length > 1) { window.history.back(); } else { window.location.href='{{ url_for('dashboard') }}'; }" data-i18n="back">Back</button>
+    </div>
     <h2 data-i18n="results_title">Top Recommended Schemes</h2>
     <div class="cards-grid">
         {% for scheme in results %}
