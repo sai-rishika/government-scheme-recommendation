@@ -14,7 +14,7 @@
         <div class="brand" data-i18n="brand_name">GovScheme Recommender</div>
         <div class="topbar-right">
             {% if request.endpoint and request.endpoint not in ['home', 'dashboard'] %}
-            <button class="btn ghost" type="button" data-i18n="back" onclick='if (window.history.length > 1) { window.history.back(); } else { window.location.href="{{ url_for("home") }}"; }'>Back</button>
+            <button class="btn ghost" type="button" id="backBtn" data-home-url="{{ url_for('home') }}" data-i18n="back">Back</button>
             {% endif %}
             <select id="languageSelector" class="lang-select" aria-label="Language selector">
                 <option value="en">English</option>
@@ -46,5 +46,21 @@
     </main>
 
     <script src="{{ url_for('static', filename='language.js') }}"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const backBtn = document.getElementById("backBtn");
+            if (!backBtn) {
+                return;
+            }
+            const homeUrl = backBtn.dataset.homeUrl || "/";
+            backBtn.addEventListener("click", function () {
+                if (window.history.length > 1) {
+                    window.history.back();
+                } else {
+                    window.location.href = homeUrl;
+                }
+            });
+        });
+    </script>
 </body>
 </html>

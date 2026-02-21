@@ -6,3 +6,5 @@ __pycache__/
 *.pkl
 .env
 .DS_Store
+data/user_signups.jsonl
+data/users.json

@@ -1,5 +1,6 @@
 from flask import Flask, flash, jsonify, redirect, render_template, request, session, url_for
 import json
+import os
 import joblib
 import numpy as np
 import pandas as pd
@@ -12,23 +13,25 @@ from urllib.parse import quote
 from urllib.request import Request, urlopen
 from werkzeug.security import check_password_hash, generate_password_hash
 
-try:
-    from googletrans import Translator
-except Exception:
-    Translator = None
-
-
 BASE_DIR = Path(__file__).resolve().parent
 MODELS_DIR = BASE_DIR / "models"
 DATA_DIR = BASE_DIR / "data"
 SIGNUPS_FILE = DATA_DIR / "user_signups.jsonl"
+USERS_FILE = DATA_DIR / "users.json"
 
 app = Flask(__name__)
-app.secret_key = "change-this-secret-key"
+app.secret_key = os.getenv("FLASK_SECRET_KEY", "change-this-secret-key")
 
-mongo_client = MongoClient("mongodb://localhost:27017/")
-db = mongo_client["govscheme"]
-translator = Translator() if Translator else None
+mongo_uri = os.getenv("MONGO_URI", "").strip()
+db = None
+if mongo_uri:
+    try:
+        mongo_client = MongoClient(mongo_uri, serverSelectionTimeoutMS=3000)
+        mongo_client.admin.command("ping")
+        db = mongo_client["govscheme"]
+    except Exception:
+        db = None
+translator = None
 translation_cache = {}
 
 SCHEME_CONTENT_OVERRIDES = {
@@ -191,6 +194,52 @@ def ensure_signup_store():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     if not SIGNUPS_FILE.exists():
         SIGNUPS_FILE.touch()
+
+
+def ensure_user_store():
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    if not USERS_FILE.exists():
+        USERS_FILE.write_text("[]", encoding="utf-8")
+
+
+def load_local_users():
+    ensure_user_store()
+    try:
+        users = json.loads(USERS_FILE.read_text(encoding="utf-8"))
+        return users if isinstance(users, list) else []
+    except Exception:
+        return []
+
+
+def save_local_users(users):
+    ensure_user_store()
+    USERS_FILE.write_text(json.dumps(users, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def find_user_by_email(email):
+    if db is not None:
+        return db.users.find_one({"email": email})
+    for user in load_local_users():
+        if str(user.get("email", "")).lower() == email:
+            return user
+    return None
+
+
+def create_user(name, email, password_hash):
+    if db is not None:
+        db.users.insert_one({"name": name, "email": email, "password": password_hash})
+        return
+    users = load_local_users()
+    users.append({"name": name, "email": email, "password": password_hash})
+    save_local_users(users)
+
+
+def delete_user(email):
+    if db is not None:
+        db.users.delete_one({"email": email})
+        return
+    users = [u for u in load_local_users() if str(u.get("email", "")).lower() != email]
+    save_local_users(users)
 
 
 def persist_signup_to_file(name, email):
@@ -539,23 +588,17 @@ def signup():
         email = request.form["email"].strip().lower()
         password = request.form["password"]
 
-        if db.users.find_one({"email": email}):
+        if find_user_by_email(email):
             flash("Email already registered. Please login.", "error")
             return redirect(url_for("login"))
 
         hashed_password = generate_password_hash(password)
-        db.users.insert_one(
-            {
-                "name": name,
-                "email": email,
-                "password": hashed_password,
-            }
-        )
+        create_user(name, email, hashed_password)
         try:
             persist_signup_to_file(name, email)
         except Exception:
             # Roll back Mongo write if local file persistence fails.
-            db.users.delete_one({"email": email})
+            delete_user(email)
             flash("Signup failed while storing user data. Please try again.", "error")
             return redirect(url_for("signup"))
 
@@ -571,7 +614,7 @@ def login():
         email = request.form["email"].strip().lower()
         password = request.form["password"]
 
-        user = db.users.find_one({"email": email})
+        user = find_user_by_email(email)
         if not user or not check_password_hash(user["password"], password):
             flash("Invalid email or password.", "error")
             return redirect(url_for("login"))
@@ -686,4 +729,9 @@ def scheme_names_api():
 
 if __name__ == "__main__":
     ensure_signup_store()
-    app.run(debug=True)
+    ensure_user_store()
+    app.run(
+        host="0.0.0.0",
+        port=int(os.getenv("PORT", "5000")),
+        debug=os.getenv("FLASK_DEBUG", "0") == "1",
+    )
